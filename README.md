@@ -1,2 +1,3 @@
-# uk-energy-pay-by-bank
-Business and systems analysis case study: introducing commercial VRP Pay by Bank alongside Direct Debit at a UK energy supplier.
+# Pay by Bank for Energy Bills: Business and Systems Analysis Case Study
+
+Independent case study by Chikeziri Nnodum. Work in progress.
