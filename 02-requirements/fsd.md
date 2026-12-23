@@ -181,6 +181,19 @@ The customer logs in, chooses their bank and is sent to their banking app to app
 
 - **Given** the end of each day, **when** the report runs, **then** it shows new consents, revoked consents, collections requested, collections paid, failures by reason, retries, and unmatched payments.
 
+### FR-15: Offer Pay by Bank to pay-on-receipt customers
+
+**Links:** BR-15, BR-12, RUL-19, FR-01, FR-02, FR-03
+
+The system adds a Pay by Bank prompt to bills and payment reminders for eligible customers who pay on receipt, with a link to set it up.
+
+**Acceptance criteria**
+
+- **Given** an eligible customer who pays on receipt, **when** their bill or payment reminder is created, **then** it includes a short Pay by Bank message and a link to set it up.
+- **Given** a customer who is not eligible under RUL-19, **when** their bill or payment reminder is created, **then** no Pay by Bank prompt is included.
+- **Given** the customer clicks the link, **when** they log in, **then** they land on the Pay by Bank setup page with their suggested limits shown (FR-02, FR-03).
+- **Given** any Pay by Bank prompt, **when** it is added to a bill or reminder, **then** it uses wording approved by Compliance.
+
 ## 5. Customer notifications
 
 | ID | Trigger | Channel | Linked FR |
@@ -192,6 +205,7 @@ The customer logs in, chooses their bank and is sent to their banking app to app
 | N-05 | Consent revoked or cancelled | Email | FR-04, FR-05 |
 | N-06 | Consent expires in 30 days | Email and app | FR-04 |
 | N-07 | Refund paid | Email | FR-13 |
+| N-08 | Pay by Bank prompt on bill or payment reminder | Bill and reminder (email or post) | FR-15 |
 
 ## 6. Out of scope
 

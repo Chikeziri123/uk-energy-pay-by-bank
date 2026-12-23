@@ -30,7 +30,7 @@ This matrix traces each business requirement to the business rules, functional r
 | BR-12 | Must | Compliance approves all communications | RUL-07 | FR-06 | TC-06 | Specified |
 | BR-13 | Must | Pilot eligibility rules and exclusions | RUL-19 | FR-01 | TC-01 | Specified |
 | BR-14 | Should | Refunds by Faster Payments | None | FR-13 | TC-13 | Specified |
-| BR-15 | Should | Offer Pay by Bank to pay-on-receipt customers on bills and reminders | None | None | None | **Gap: no FR yet** |
+| BR-15 | Should | Offer Pay by Bank to pay-on-receipt customers on bills and reminders | RUL-19 | FR-15 | TC-19 | Specified |
 | BR-16 | Should | Daily report on consents, collections and reconciliation | None | FR-14 | TC-14 | Specified |
 | BR-17 | Should | Track pilot results against baselines | None | FR-14 | TC-14 | Specified, benefits tracked in [08-pilot](../08-pilot/) |
 | BR-18 | Could | Customer chooses collection date | None | None | None | Out of scope this phase |
@@ -47,7 +47,7 @@ This matrix traces each business requirement to the business rules, functional r
 | NFR-05 | WCAG 2.2 AA | All customer screens | TC-17 (accessibility audit) | Planned |
 | NFR-06 | Log every consent change, collection and rejection | RUL-11, FR-07 | TC-07 | Specified |
 | NFR-07 | Retry if provider is down, never fail silently | FR-09 | TC-09 | Specified |
-| NFR-08 | Plain English wording, tested with customers | FR-06 and notifications N-01 to N-07 | TC-18 (content testing) | Planned |
+| NFR-08 | Plain English wording, tested with customers | FR-06 and notifications N-01 to N-08 | TC-18 (content testing) | Planned |
 
 ## 4. Rules not tied to a single BR
 
@@ -60,12 +60,12 @@ This matrix traces each business requirement to the business rules, functional r
 | Measure | Count |
 |---|---|
 | Business requirements in scope (BR-01 to BR-17) | 17 |
-| Traced to at least one FR and test case | 16 |
-| Gaps | 1 (BR-15) |
+| Traced to at least one FR and test case | 17 |
+| Gaps | 0 (BR-15 closed by FR-15, see A-01) |
 | Out of scope or excluded | 2 (BR-18, BR-19) |
 
 ## 6. Actions
 
-| ID | Action | Owner |
-|---|---|---|
-| A-01 | Add a functional requirement for BR-15 to the FSD and a test case TC-19 | Business Analyst |
+| ID | Action | Owner | Status |
+|---|---|---|---|
+| A-01 | Add a functional requirement for BR-15 to the FSD and a test case TC-19 | Business Analyst | Done, 23 December 2026 (FR-15 added) |
