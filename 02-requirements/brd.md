@@ -103,6 +103,8 @@ See sections 7 and 8 of the [case study](../case-study.md).
 | Q-04 | Should Pay by Bank customers get the same price as Direct Debit customers? | Compliance | Open |
 | Q-05 | Which customers are excluded from the pilot? | Vulnerability Lead | Open |
 
+**Update (23 December 2026):** All five open questions are now answered in [Business rules and decision tables](business-rules.md#8-brd-open-questions-answered), section 8. Q-04 still needs a Compliance check (OP-04).
+
 ## 10. Glossary
 
 | Term | Meaning |
