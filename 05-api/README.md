@@ -1,0 +1,1 @@
+# API: OpenAPI specification, API-to-database mapping and Postman collection
