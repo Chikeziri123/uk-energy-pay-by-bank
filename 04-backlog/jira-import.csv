@@ -1,0 +1,125 @@
+Issue Id,Parent Id,Issue Type,Summary,Description,Priority,Labels,Labels,Story Points
+1,,Epic,Eligibility and setup,"Customers in the pilot can set up Pay by Bank with suggested limits. Covers FR-01, FR-02, FR-03.",High,project-bridge,EP-1,
+2,,Epic,Manage consent,"Customers can view, change and cancel Pay by Bank, and bank-side changes are picked up. Covers FR-04, FR-05.",High,project-bridge,EP-2,
+3,,Epic,Collections and notices,"Bills are collected within the consent limits with notice before each collection. Covers FR-06, FR-07, FR-08, FR-15.",High,project-bridge,EP-3,
+4,,Epic,Failed payments and vulnerability,"Failed payments follow the retry rules, with vulnerable customers protected. Covers FR-09, FR-10.",High,project-bridge,EP-4,
+5,,Epic,"Reconciliation, staff view and reporting","Payments are matched the same day and staff and managers can see what is happening. Covers FR-11, FR-12, FR-13, FR-14.",High,project-bridge,EP-5,
+100,1,Story,US-01 Only show Pay by Bank to eligible customers,"As a customer in the pilot, I want to see Pay by Bank only if my account and bank can use it, so that I do not start a setup that will fail.
+
+Acceptance criteria:
+- Given I am in the pilot with no vulnerability flag, when I open Payment method, then Pay by Bank is shown
+- Given I am on the Priority Services Register, when I open Payment method, then Pay by Bank is not shown
+- Given my bank does not support commercial VRP, when I choose it, then I am told it is not supported yet and my Direct Debit stays
+
+Links: FR-01, RUL-19",High,FR-01,sprint-1,3
+101,1,Story,US-02 Suggest payment limits from bill history,"As a customer, I want a suggested maximum payment based on my last 12 months of bills, so that my limit is high enough for winter bills.
+
+Acceptance criteria:
+- Given my average monthly bill is £120, when I start setup, then a maximum of £180 is suggested
+- Given I have less than 12 months of bills, when I start setup, then the average of the bills I have is used
+
+Links: FR-02, RUL-02, RUL-03",High,FR-02,sprint-1,3
+102,1,Story,US-03 Approve Pay by Bank in my banking app,"As a customer, I want to approve Pay by Bank in my own banking app, so that I stay in control and never share my bank login with the supplier.
+
+Acceptance criteria:
+- Given I approve the consent in my banking app, when I return, then Pay by Bank shows as active, my Direct Debit is cancelled and I get email N-01
+- Given I cancel in my banking app, when I return, then my current payment method is unchanged
+- Given setup is complete, when the consent is stored, then only the provider consent ID is saved
+
+Links: FR-03, RUL-01, RUL-04, RUL-06, NFR-01",High,FR-03,sprint-1,8
+103,2,Story,US-04 View and change my Pay by Bank details,"As a customer, I want to see my bank, limits, next collection and consent end date, and change my limits, so that I know what will be taken.
+
+Acceptance criteria:
+- Given Pay by Bank is active, when I open Payment method, then I see bank, limits, next collection amount and date, and end date
+- Given I choose Change limits, when I confirm, then I am sent to my banking app to approve them
+- Given my consent ends in 30 days, when the daily check runs, then I am sent a renewal reminder N-06
+
+Links: FR-04, RUL-04",High,FR-04,sprint-2,5
+104,2,Story,US-05 Cancel Pay by Bank,"As a customer, I want to cancel Pay by Bank from my account, so that no more payments are taken.
+
+Acceptance criteria:
+- Given I choose Cancel Pay by Bank, when I confirm, then the consent is revoked, my account moves to pay on receipt and I am told how to set up a new method
+
+Links: FR-04, RUL-05",High,FR-04,sprint-2,3
+105,2,Story,US-06 Pick up cancellations made at the bank,"As the Billing team, we want consent changes made in the customer's bank to update the account within 5 minutes, so that we never request a payment that will be refused.
+
+Acceptance criteria:
+- Given the customer revokes consent in their bank, when the provider reports it, then the account updates within 5 minutes and moves to pay on receipt
+- Given a consent is revoked, when the collection date arrives, then no payment is requested
+
+Links: FR-05, RUL-05, NFR-04",High,FR-05,sprint-2,5
+106,3,Story,US-07 Notice before each collection,"As a customer, I want to be told the amount and date 5 working days before each collection, so that I can make sure the money is there.
+
+Acceptance criteria:
+- Given a collection of £120 is due on 1 February, when it is 5 working days before, then I get notice N-02 by email and app
+- Given I have no email address, when the notice is due, then it is sent by SMS
+
+Links: FR-06, RUL-07, BR-12",High,FR-06,sprint-2,3
+107,3,Story,US-08 Request collections within the consent limits,"As the Billing team, we want payments requested only within the consent limits, so that payments are not refused and customers are not overcharged.
+
+Acceptance criteria:
+- Given an active consent, a £120 bill and a £180 limit, when the collection date arrives, then £120 is requested
+- Given the bank confirms payment, when the result arrives, then status, consent ID, amount and time are stored
+
+Links: FR-07, RUL-08, RUL-11, DT-01",High,FR-07,sprint-2,5
+108,3,Story,US-09 Handle a bill above my limit,"As a customer whose bill is above my limit, I want to be told before collection and given options, so that I am not surprised by a part payment.
+
+Acceptance criteria:
+- Given a £210 bill and a £180 limit, when notice is sent, then I am told £180 will be collected and offered a higher limit or another way to pay £30
+- Given I do nothing, when the date arrives, then £180 is requested and never more than my limit
+
+Links: FR-08, RUL-09, DT-03",High,FR-08,sprint-3,5
+109,3,Story,US-10 Offer Pay by Bank on bills and reminders,"As an eligible pay-on-receipt customer, I want to see a Pay by Bank offer on my bill, so that I can switch easily.
+
+Acceptance criteria:
+- Given I am eligible and pay on receipt, when my bill is created, then it has a Pay by Bank message and setup link
+- Given I am not eligible, when my bill is created, then no offer is shown
+
+Links: FR-15, RUL-19, BR-15",Medium,FR-15,sprint-3,2
+110,4,Story,US-11 One controlled retry after insufficient funds,"As the Collections team, we want one retry 3 working days after a failure for insufficient funds, then a handover to collections, so that customers are not hit with repeated attempts.
+
+Acceptance criteria:
+- Given a first attempt fails for insufficient funds, when the result arrives, then one retry is scheduled in 3 working days
+- Given the retry fails, when the result arrives, then the account moves to collections with a card link and payment plan offer
+- Given consent was revoked or expired, when the payment fails, then no retry is scheduled
+
+Links: FR-09, RUL-12, RUL-13, RUL-14, DT-02",High,FR-09,sprint-3,5
+111,4,Story,US-12 Tell the customer the same day a payment fails,"As a customer, I want to be told the same day if a payment fails and what happens next, so that I can act before the retry.
+
+Acceptance criteria:
+- Given a payment fails, when it is processed, then I get N-04 by email and SMS the same day and no fee is charged
+
+Links: FR-09, RUL-15, RUL-16",High,FR-09,sprint-3,2
+112,4,Story,US-13 Protect vulnerable customers before any retry,"As the Vulnerability lead, I want customers flagged as vulnerable after joining to be contacted by an agent before any retry, so that we meet our duty of care.
+
+Acceptance criteria:
+- Given a customer was flagged vulnerable after joining, when their payment fails, then no retry is scheduled and an agent task is created
+- Given a payment plan is agreed, when the next collection is due, then it follows the plan
+
+Links: FR-10, RUL-17, RUL-18",High,FR-10,sprint-3,3
+113,5,Story,US-14 Match payments the same day,"As Finance, we want payments matched to accounts the same day and unmatched ones held in a queue, so that no customer gets a wrong arrears letter.
+
+Acceptance criteria:
+- Given a successful payment with a known consent ID, when it arrives, then it is matched the same day
+- Given a payment cannot be matched, when reconciliation runs, then it goes to the exceptions queue and no arrears letter is sent
+
+Links: FR-11, RUL-10, RUL-11",High,FR-11,sprint-1,5
+114,5,Story,US-15 One payment history for agents,"As a contact centre agent, I want to see Direct Debit, card and Pay by Bank payments in one list, so that I can answer payment questions on the first call.
+
+Acceptance criteria:
+- Given I open an account, when I view payments, then all methods show in one list with date, method, amount and status
+- Given a Pay by Bank payment failed, when I view it, then I see the reason and whether a retry is scheduled
+
+Links: FR-12, BR-11",High,FR-12,sprint-3,3
+115,5,Story,US-16 Refunds by Faster Payments,"As a Pay by Bank customer, I want refunds paid back to my bank by Faster Payments, so that I get my money quickly.
+
+Acceptance criteria:
+- Given I am owed a refund, when it is approved, then it is paid to the same bank account by Faster Payments and I get N-07
+
+Links: FR-13, BR-14",Medium,FR-13,sprint-3,3
+116,5,Story,US-17 Daily pilot report,"As the Product Owner, I want a daily report on consents, collections, failures and exceptions, so that I can track the pilot against its objectives.
+
+Acceptance criteria:
+- Given the end of the day, when the report runs, then it shows new and revoked consents, collections requested and paid, failures by reason, retries and unmatched payments
+
+Links: FR-14, BR-16, BR-17",Medium,FR-14,sprint-3,3
