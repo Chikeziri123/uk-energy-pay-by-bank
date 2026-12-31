@@ -283,3 +283,29 @@ Two-week sprints, assuming a team velocity of about 25 points (assumption).
 - Screens meet WCAG 2.2 AA (NFR-05)
 - Consent and payment events are logged (NFR-06)
 - The Product Owner has accepted the story
+
+## 7. Jira
+
+The backlog was imported into Jira (project key PB) using [jira-import.csv](jira-import.csv). Epics are PB-1 to PB-5 and stories are PB-6 to PB-22, linked to their epics.
+
+### Backlog with sprints
+
+![Jira backlog, Sprints 1 and 2](../images/jira-backlog-1.png)
+
+![Jira backlog, Sprint 3](../images/jira-backlog-2.png)
+
+### Backlog ID to Jira key
+
+| Backlog ID | Jira key | Backlog ID | Jira key |
+|---|---|---|---|
+| EP-1 | PB-1 | US-07 | PB-12 |
+| EP-2 | PB-2 | US-08 | PB-13 |
+| EP-3 | PB-3 | US-09 | PB-14 |
+| EP-4 | PB-4 | US-10 | PB-15 |
+| EP-5 | PB-5 | US-11 | PB-16 |
+| US-01 | PB-6 | US-12 | PB-17 |
+| US-02 | PB-7 | US-13 | PB-18 |
+| US-03 | PB-8 | US-14 | PB-19 |
+| US-04 | PB-9 | US-15 | PB-20 |
+| US-05 | PB-10 | US-16 | PB-21 |
+| US-06 | PB-11 | US-17 | PB-22 |
