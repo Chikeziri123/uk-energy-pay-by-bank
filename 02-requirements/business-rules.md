@@ -30,7 +30,7 @@ Figures marked **(assumption)** are project assumptions for this case study. The
 
 | ID | Rule | Owner | BRD link |
 |---|---|---|---|
-| RUL-07 | The customer is told the amount and date of each collection at least 5 working days before it is taken (assumption, in line with Direct Debit practice). Notice is sent by email and app notification, or by SMS if there is no email address on the account. All wording is approved by Compliance. | Billing | BR-05, BR-12 |
+| RUL-07 | The customer is told the amount and date of each collection at least 5 working days before it is taken (assumption, in line with Direct Debit practice). Working days are Monday to Friday, excluding England and Wales bank holidays. Notice is sent by email and app notification, or by SMS if there is no email address on the account. All wording is approved by Compliance. | Billing | BR-05, BR-12 |
 | RUL-08 | If the bill amount is within the consent limits, the payment is requested on the agreed collection date. | Billing | BR-06 |
 | RUL-09 | If the bill amount is above the maximum per payment, a payment is requested up to the limit only. The customer is asked to approve a higher limit or pay the difference another way. | Billing | BR-06 |
 | RUL-10 | A successful payment is matched to the customer's account the same day. Payments that cannot be matched go to an exceptions queue for Finance to review. | Finance | BR-10, R-06 |
@@ -40,7 +40,7 @@ Figures marked **(assumption)** are project assumptions for this case study. The
 
 | ID | Rule | Owner | BRD link |
 |---|---|---|---|
-| RUL-12 | If a payment fails for insufficient funds, the system retries once, 3 working days later (assumption). | Collections | BR-07 |
+| RUL-12 | If a payment fails for insufficient funds, the system retries once, 3 working days later (assumption). Working days are Monday to Friday, excluding England and Wales bank holidays (added after UAT defect DEF-02). | Collections | BR-07 |
 | RUL-13 | No payment is retried if the failure reason is "consent revoked", "consent expired" or "account closed". | Collections | BR-07 |
 | RUL-14 | After a second failure, no further automatic attempt is made. The account moves to the existing collections journey and the customer is offered a card payment link and a payment plan. | Collections | BR-07 |
 | RUL-15 | The customer is told about every failed payment by email and SMS on the same day, with what happens next. | Collections | BR-07 |
