@@ -24,13 +24,14 @@ SELECT
 FROM customer_account a
 LEFT JOIN consent c ON c.account_id = a.account_id;
 
--- Q3 First-attempt failure rate against the Direct Debit baseline of 2.29% (OBJ-01)
+-- Q3 First-attempt failure rate against the client's Direct Debit baseline of 3.1% and the OBJ-01 target of 1.5% or lower
 --    Technical errors are excluded because they do not count as an attempt (DT-02)
 SELECT
     count(*)                                                        AS first_attempts,
     count(*) FILTER (WHERE status = 'failed')                       AS failed,
     round(100.0 * count(*) FILTER (WHERE status = 'failed') / count(*), 2) AS failure_pct,
-    2.29                                                            AS dd_baseline_pct
+    3.10                                                            AS client_dd_baseline_pct,
+    1.50                                                            AS obj01_target_pct
 FROM payment_request
 WHERE attempt_number = 1
   AND coalesce(failure_reason, '') <> 'technical_error';

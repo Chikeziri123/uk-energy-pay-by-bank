@@ -70,7 +70,7 @@ Building the tables and the data found four gaps in data model version 0.1. They
 |---|---|---|
 | Q1 | Who is in the pilot? | 796 selected. Excluded: 38 business, 182 prepayment, 360 PSR, 70 vulnerability flag. 554 eligible but not selected |
 | Q2 | How many set up Pay by Bank? | 365 of 796, a take-up of 45.9% |
-| Q3 | First-attempt failure rate | 16 of 1,078, or 1.48%, against the Direct Debit baseline of 2.29% |
+| Q3 | First-attempt failure rate | 16 of 1,078, or 1.48%, against the client's Direct Debit baseline of 3.1% and the OBJ-01 target of 1.5% or lower. The UK market-wide rate of 2.29% is shown for context only |
 | Q4 | Retry outcome | 15 retries: 10 paid, 5 failed and moved to collections |
 | Q5 | Same-day matching | 1,072 of 1,072 paid payments matched the same day (100%) |
 | Q6 | Open exceptions | 1 open item of £118.20 with an unknown reference |
