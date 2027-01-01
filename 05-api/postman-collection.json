@@ -1,0 +1,928 @@
+{
+  "info": {
+    "name": "Project Bridge - Pay by Bank API tests",
+    "description": "Requests and tests for the simulated Pay by Bank provider API in openapi.yaml. Run against a Postman mock server built from the saved examples. Case study by Chikeziri Nnodum.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Create consent (FR-03)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "201"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consents"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_reference\": \"ACC-100245\",\n  \"max_per_payment\": {\n    \"amount\": \"180.00\",\n    \"currency\": \"GBP\"\n  },\n  \"payments_per_month\": 2,\n  \"valid_from\": \"2027-01-04\",\n  \"valid_to\": \"2030-01-03\",\n  \"redirect_url\": \"https://account.supplier.example/pay-by-bank/return\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Consent created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "201"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consents"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_reference\": \"ACC-100245\",\n  \"max_per_payment\": {\n    \"amount\": \"180.00\",\n    \"currency\": \"GBP\"\n  },\n  \"payments_per_month\": 2,\n  \"valid_from\": \"2027-01-04\",\n  \"valid_to\": \"2030-01-03\",\n  \"redirect_url\": \"https://account.supplier.example/pay-by-bank/return\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"account_reference\": \"ACC-100245\",\n  \"status\": \"pending\",\n  \"bank_name\": \"Example Bank\",\n  \"max_per_payment\": {\n    \"amount\": \"180.00\",\n    \"currency\": \"GBP\"\n  },\n  \"payments_per_month\": 2,\n  \"valid_from\": \"2027-01-04\",\n  \"valid_to\": \"2030-01-03\",\n  \"authorisation_url\": \"https://bank.example/authorise?req=cns_7f3a91c2\",\n  \"created_at\": \"2027-01-04T10:15:00Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "const money = /^\\d{1,8}\\.\\d{2}$/;",
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Consent ID returned', () => pm.expect(b.consent_id).to.be.a('string').and.not.empty);",
+              "pm.test('New consent is pending until the customer approves (FR-03)', () => pm.expect(b.status).to.eql('pending'));",
+              "pm.test('Bank link returned for the customer', () => pm.expect(b.authorisation_url).to.match(/^https:/));",
+              "pm.test('Max per payment is £180 in GBP (RUL-02)', () => { pm.expect(b.max_per_payment.amount).to.match(money); pm.expect(b.max_per_payment.amount).to.eql('180.00'); pm.expect(b.max_per_payment.currency).to.eql('GBP'); });",
+              "pm.test('Limit is 2 payments per month (RUL-03)', () => pm.expect(b.payments_per_month).to.eql(2));",
+              "pm.test('No bank details in the response (NFR-01)', () => { const t = pm.response.text(); pm.expect(t).to.not.include('sort_code'); pm.expect(t).to.not.include('account_number'); });",
+              "pm.collectionVariables.set('consentId', b.consent_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Get consent after approval (FR-04)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "200"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consents/{{consentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consents",
+            "{{consentId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Consent active",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "200"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consents/cns_7f3a91c2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consents",
+                "cns_7f3a91c2"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"account_reference\": \"ACC-100245\",\n  \"status\": \"active\",\n  \"bank_name\": \"Example Bank\",\n  \"max_per_payment\": {\n    \"amount\": \"180.00\",\n    \"currency\": \"GBP\"\n  },\n  \"payments_per_month\": 2,\n  \"valid_from\": \"2027-01-04\",\n  \"valid_to\": \"2030-01-03\",\n  \"created_at\": \"2027-01-04T10:15:00Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Same consent returned', () => pm.expect(b.consent_id).to.eql(pm.collectionVariables.get('consentId')));",
+              "pm.test('Consent is active after approval', () => pm.expect(b.status).to.eql('active'));",
+              "pm.test('Validity is 3 years (RUL-04)', () => { const f = new Date(b.valid_from), t = new Date(b.valid_to); const yrs = (t - f) / (365.25*24*3600*1000); pm.expect(yrs).to.be.within(2.99, 3.0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Request payment within limit (FR-07)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "201"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Payment accepted",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "201"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"payment_id\": \"pay_51d8e0aa\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\",\n  \"status\": \"pending\",\n  \"created_at\": \"2027-02-01T06:00:00Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "const money = /^\\d{1,8}\\.\\d{2}$/;",
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Payment ID returned', () => pm.expect(b.payment_id).to.be.a('string').and.not.empty);",
+              "pm.test('Amount is £120 in the right format', () => { pm.expect(b.amount.amount).to.match(money); pm.expect(b.amount.amount).to.eql('120.00'); });",
+              "pm.test('Amount is not above the £180 limit (RUL-09)', () => pm.expect(parseFloat(b.amount.amount)).to.be.at.most(180));",
+              "pm.test('Bill reference returned for matching (FR-11)', () => pm.expect(b.reference).to.eql('BILL-2027-01-0245'));",
+              "pm.test('Result comes later by webhook, so status is pending', () => pm.expect(b.status).to.eql('pending'));",
+              "pm.collectionVariables.set('paymentId', b.payment_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Request payment above limit is refused (RUL-09)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "422"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"210.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Amount above limit",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "422"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"210.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"code\": \"AMOUNT_ABOVE_LIMIT\",\n  \"message\": \"Amount 210.00 is above the consent maximum of 180.00\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('Status is 422, payment refused', () => pm.response.to.have.status(422));",
+              "pm.test('Error code is AMOUNT_ABOVE_LIMIT', () => pm.expect(b.code).to.eql('AMOUNT_ABOVE_LIMIT'));",
+              "pm.test('Error message explains the limit', () => pm.expect(b.message).to.include('180.00'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Get payment result (NFR-07)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "200"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/{{paymentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "{{paymentId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Payment paid",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "200"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/pay_51d8e0aa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "pay_51d8e0aa"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"payment_id\": \"pay_51d8e0aa\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"reference\": \"BILL-2027-01-0245\",\n  \"status\": \"paid\",\n  \"created_at\": \"2027-02-01T06:00:00Z\",\n  \"settled_at\": \"2027-02-01T06:00:04Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Same payment returned', () => pm.expect(b.payment_id).to.eql(pm.collectionVariables.get('paymentId')));",
+              "pm.test('Payment is paid', () => pm.expect(b.status).to.eql('paid'));",
+              "pm.test('Settlement time recorded', () => pm.expect(b.settled_at).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Refund a payment (FR-13)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "201"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/refunds",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "refunds"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payment_id\": \"pay_51d8e0aa\",\n  \"amount\": {\n    \"amount\": \"35.40\",\n    \"currency\": \"GBP\"\n  },\n  \"reason\": \"Credit balance after final meter reading\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Refund accepted",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "201"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/refunds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "refunds"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_id\": \"pay_51d8e0aa\",\n  \"amount\": {\n    \"amount\": \"35.40\",\n    \"currency\": \"GBP\"\n  },\n  \"reason\": \"Credit balance after final meter reading\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"refund_id\": \"ref_0c44d1\",\n  \"payment_id\": \"pay_51d8e0aa\",\n  \"amount\": {\n    \"amount\": \"35.40\",\n    \"currency\": \"GBP\"\n  },\n  \"status\": \"pending\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "const money = /^\\d{1,8}\\.\\d{2}$/;",
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Refund linked to the original payment', () => pm.expect(b.payment_id).to.eql('pay_51d8e0aa'));",
+              "pm.test('Refund amount in the right format', () => pm.expect(b.amount.amount).to.match(money));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Revoke consent (FR-04, RUL-05)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "204"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consents/{{consentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consents",
+            "{{consentId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Consent revoked",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "204"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consents/cns_7f3a91c2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consents",
+                "cns_7f3a91c2"
+              ]
+            }
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": ""
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204, consent revoked', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Webhook: consent revoked at bank (FR-05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "204"
+          },
+          {
+            "key": "X-Signature",
+            "value": "sha256=demo-signature"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/webhooks/consent-events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "webhooks",
+            "consent-events"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt_c19b\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"event_type\": \"revoked\",\n  \"source\": \"bank\",\n  \"occurred_at\": \"2027-03-12T19:42:10Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Event received",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "204"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/consent-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "consent-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_c19b\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"event_type\": \"revoked\",\n  \"source\": \"bank\",\n  \"occurred_at\": \"2027-03-12T19:42:10Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": ""
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sent = JSON.parse(pm.request.body.raw);",
+              "pm.test('Status is 204, event received', () => pm.response.to.have.status(204));",
+              "pm.test('Event type is allowed', () => pm.expect(['approved','rejected','limits_changed','revoked','expired']).to.include(sent.event_type));",
+              "pm.test('Webhook is signed', () => pm.expect(pm.request.headers.get('X-Signature')).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Webhook: payment failed, insufficient funds (FR-09)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "x-mock-response-code",
+            "value": "204"
+          },
+          {
+            "key": "X-Signature",
+            "value": "sha256=demo-signature"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/webhooks/payment-events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "webhooks",
+            "payment-events"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt_p88b\",\n  \"payment_id\": \"pay_51d8e0ab\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"reference\": \"BILL-2027-01-0245\",\n  \"status\": \"failed\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"failure_reason\": \"insufficient_funds\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Event received",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "x-mock-response-code",
+                "value": "204"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/payment-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_p88b\",\n  \"payment_id\": \"pay_51d8e0ab\",\n  \"consent_id\": \"cns_7f3a91c2\",\n  \"reference\": \"BILL-2027-01-0245\",\n  \"status\": \"failed\",\n  \"amount\": {\n    \"amount\": \"120.00\",\n    \"currency\": \"GBP\"\n  },\n  \"failure_reason\": \"insufficient_funds\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": ""
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sent = JSON.parse(pm.request.body.raw);",
+              "pm.test('Status is 204, event received', () => pm.response.to.have.status(204));",
+              "pm.test('Failure reason is one the business rules handle (DT-02)', () => pm.expect(['insufficient_funds','consent_revoked','consent_expired','account_closed','technical_error']).to.include(sent.failure_reason));",
+              "pm.test('Webhook is signed', () => pm.expect(pm.request.headers.get('X-Signature')).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "PASTE-MOCK-SERVER-URL-HERE"
+    },
+    {
+      "key": "token",
+      "value": "demo-token"
+    },
+    {
+      "key": "consentId",
+      "value": "cns_7f3a91c2"
+    },
+    {
+      "key": "paymentId",
+      "value": "pay_51d8e0aa"
+    }
+  ]
+}

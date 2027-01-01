@@ -126,3 +126,37 @@ The provider API is simulated for this case study. It is not the API of any real
 |---|---|---|---|
 | G-01 | The data model has no table for refunds, so refund_id and refund status from the API cannot be stored | Add a refund table (refund_id, payment_id, amount, status, requested_at) in the next data model version | Business Analyst, Data |
 | G-02 | consent_event.event_source allows customer_web and system, but the provider sends provider. The values do not match | Add provider to the allowed values of event_source | Business Analyst, Data |
+
+## 7. Postman tests
+
+The collection [postman-collection.json](postman-collection.json) calls every endpoint in the specification against a Postman mock server built from the saved examples. Each test name shows the rule or requirement it checks.
+
+![Postman run results, part 1](../images/postman-run-1.png)
+
+![Postman run results, part 2](../images/postman-run-2.png)
+
+![Postman run results, part 3](../images/postman-run-3.png)
+
+| Measure | Result |
+|---|---|
+| Requests | 9 |
+| Tests | 34 |
+| Passed | 34 |
+| Failed | 0 |
+| Errors | 0 |
+| Average response time | 337 ms (mock server) |
+| Run date | 1 January 2027 |
+
+| Request | What the tests check | Rule or FR |
+|---|---|---|
+| 01 Create consent | 201, consent pending, £180 limit, 2 payments a month, no bank details returned | FR-03, RUL-02, RUL-03, NFR-01 |
+| 02 Get consent after approval | 200, consent active, valid for 3 years | FR-04, RUL-04 |
+| 03 Request payment within limit | 201, £120 in the right format, not above the £180 limit | FR-07, RUL-09 |
+| 04 Request payment above limit | 422 AMOUNT_ABOVE_LIMIT for £210 | RUL-09 |
+| 05 Get payment result | 200, paid, settlement time recorded | NFR-07 |
+| 06 Refund a payment | 201, linked to the original payment | FR-13 |
+| 07 Revoke consent | 204 | FR-04, RUL-05 |
+| 08 Consent webhook | 204, allowed event type, signed | FR-05 |
+| 09 Payment webhook | 204, failure reason handled by DT-02, signed | FR-09 |
+
+To run it yourself: import the collection into Postman, create a mock server from it, paste the mock URL into the collection variable `baseUrl`, then run the collection.
