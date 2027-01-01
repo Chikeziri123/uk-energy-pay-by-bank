@@ -1,0 +1,4 @@
+payment_id,provider_payment_ref,amount,reason,status,opened_at,resolved_at,resolved_by
+,pay_unk00001,96.40,unknown payment reference,resolved,2027-02-01 18:05:00+00,2027-02-02 11:20:00+00,finance.analyst
+,pay_unk00002,142.75,unknown payment reference,resolved,2027-03-01 18:05:00+00,2027-03-02 11:20:00+00,finance.analyst
+,pay_unk00003,118.20,unknown payment reference,open,2027-04-01 18:05:00+00,,

@@ -1,0 +1,7 @@
+account_id,payment_id,case_type,payment_plan_agreed,status,opened_at,closed_at
+ACC-100354,e5e1a4f1-3f6e-5dc1-95b3-b45e4286c37f,collections,true,open,2027-04-06 07:51:00+00,
+ACC-101134,f9ad4675-384a-5a34-acef-0abbe2c4e2b9,collections,false,open,2027-02-04 07:19:00+00,
+ACC-101144,012629ca-cbb1-53ca-bf27-03bdd602c609,agent_contact,true,closed,2027-03-01 06:47:45+00,2027-03-03 06:22:45+00
+ACC-101479,71cc41bc-c83a-5e83-8421-1824ee7a4ee8,collections,true,open,2027-03-04 07:57:00+00,
+ACC-101545,88cd90ca-c1b0-59b7-9df3-7afc52db0a69,collections,false,open,2027-04-06 07:13:00+00,
+ACC-101959,f77d0a99-67dc-5e0c-84cf-edb7fc67197b,collections,false,open,2027-03-04 07:16:00+00,
