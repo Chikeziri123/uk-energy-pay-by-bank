@@ -1,0 +1,525 @@
+openapi: 3.0.3
+info:
+  title: Project Bridge Pay by Bank Integration API
+  version: 0.1.0
+  description: |
+    Integration between the energy supplier's billing platform and a Pay by Bank
+    provider (PISP) for commercial Variable Recurring Payments (cVRP).
+
+    This is a simulated provider API written for an independent case study. It is
+    not the API of any real provider. Field names and rules follow the
+    [functional specification](../02-requirements/fsd.md),
+    [business rules](../02-requirements/business-rules.md) and
+    [data model](../03-design/data-model.md).
+
+    Two directions:
+    - Provider API (tags Consents, Payments, Refunds): called by the billing platform.
+    - Webhooks (tag Webhooks): called by the provider, received by the billing platform.
+  contact:
+    name: Chikeziri Nnodum, Business Analyst
+servers:
+  - url: https://api.provider.example/v1
+    description: Simulated Pay by Bank provider (sandbox)
+tags:
+  - name: Consents
+    description: Create, read and revoke cVRP consents (FR-03 to FR-05)
+  - name: Payments
+    description: Request and check payments under a consent (FR-07 to FR-09)
+  - name: Refunds
+    description: Refund a payment by Faster Payments (FR-13)
+  - name: Webhooks
+    description: Events sent by the provider to the billing platform (FR-05, FR-09, FR-11)
+security:
+  - bearerAuth: []
+paths:
+  /consents:
+    post:
+      tags: [Consents]
+      summary: Create a consent request
+      description: |
+        Starts setup for an eligible customer (FR-01, FR-03). Returns a link that
+        sends the customer to their banking app to approve the consent. Limits come
+        from RUL-02 and RUL-03, validity from RUL-04.
+      operationId: createConsent
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentRequest'
+            example:
+              account_reference: ACC-100245
+              max_per_payment: { amount: '180.00', currency: GBP }
+              payments_per_month: 2
+              valid_from: '2027-01-04'
+              valid_to: '2030-01-03'
+              redirect_url: https://account.supplier.example/pay-by-bank/return
+      responses:
+        '201':
+          description: Consent created and waiting for the customer to approve it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+              example:
+                consent_id: cns_7f3a91c2
+                account_reference: ACC-100245
+                status: pending
+                bank_name: Example Bank
+                max_per_payment: { amount: '180.00', currency: GBP }
+                payments_per_month: 2
+                valid_from: '2027-01-04'
+                valid_to: '2030-01-03'
+                authorisation_url: https://bank.example/authorise?req=cns_7f3a91c2
+                created_at: '2027-01-04T10:15:00Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /consents/{consentId}:
+    parameters:
+      - $ref: '#/components/parameters/ConsentId'
+    get:
+      tags: [Consents]
+      summary: Get a consent
+      description: Returns the current status and limits of a consent (FR-04).
+      operationId: getConsent
+      responses:
+        '200':
+          description: The consent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Consents]
+      summary: Revoke a consent
+      description: |
+        Used when the customer cancels Pay by Bank in their supplier account (FR-04,
+        RUL-05). The account moves to pay on receipt the same day.
+      operationId: revokeConsent
+      responses:
+        '204':
+          description: Consent revoked
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /payments:
+    post:
+      tags: [Payments]
+      summary: Request a payment under a consent
+      description: |
+        Requests a collection on the collection date (FR-07). The amount must not be
+        more than max_per_payment (RUL-09). A retry for insufficient funds uses a new
+        Idempotency-Key and the same bill reference (RUL-12).
+      operationId: createPayment
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+            example:
+              consent_id: cns_7f3a91c2
+              amount: { amount: '120.00', currency: GBP }
+              reference: BILL-2027-01-0245
+      responses:
+        '201':
+          description: Payment request accepted. The result is sent by webhook.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+              example:
+                payment_id: pay_51d8e0aa
+                consent_id: cns_7f3a91c2
+                amount: { amount: '120.00', currency: GBP }
+                reference: BILL-2027-01-0245
+                status: pending
+                created_at: '2027-02-01T06:00:00Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422':
+          description: |
+            Payment refused before sending because it breaks a consent rule:
+            amount above max_per_payment, monthly limit used, or consent not active.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: AMOUNT_ABOVE_LIMIT
+                message: Amount 210.00 is above the consent maximum of 180.00
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /payments/{paymentId}:
+    parameters:
+      - $ref: '#/components/parameters/PaymentId'
+    get:
+      tags: [Payments]
+      summary: Get a payment
+      description: Used if a webhook is missed, to check the result (NFR-07).
+      operationId: getPayment
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /refunds:
+    post:
+      tags: [Refunds]
+      summary: Refund a payment
+      description: Pays a refund back to the same bank account by Faster Payments (FR-13).
+      operationId: createRefund
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            example:
+              payment_id: pay_51d8e0aa
+              amount: { amount: '35.40', currency: GBP }
+              reason: Credit balance after final meter reading
+      responses:
+        '201':
+          description: Refund accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /webhooks/consent-events:
+    servers:
+      - url: https://billing.supplier.example/integrations/pay-by-bank
+        description: Billing platform (receives webhooks)
+    post:
+      tags: [Webhooks]
+      summary: Receive a consent event
+      description: |
+        Sent by the provider when a consent is approved, rejected, changed, revoked at
+        the bank or expires. The billing platform must update the account within 5
+        minutes (FR-05, NFR-04) and log the event (NFR-06).
+      operationId: receiveConsentEvent
+      security:
+        - webhookSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentEvent'
+            example:
+              event_id: evt_c19b
+              consent_id: cns_7f3a91c2
+              event_type: revoked
+              source: bank
+              occurred_at: '2027-03-12T19:42:10Z'
+      responses:
+        '204':
+          description: Event received
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+  /webhooks/payment-events:
+    servers:
+      - url: https://billing.supplier.example/integrations/pay-by-bank
+        description: Billing platform (receives webhooks)
+    post:
+      tags: [Webhooks]
+      summary: Receive a payment event
+      description: |
+        Sent by the provider when a payment is paid or fails. Paid payments are
+        matched the same day (RUL-10). Failures follow DT-02 (RUL-12 to RUL-17).
+      operationId: receivePaymentEvent
+      security:
+        - webhookSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentEvent'
+            examples:
+              paid:
+                summary: Payment paid
+                value:
+                  event_id: evt_p88a
+                  payment_id: pay_51d8e0aa
+                  consent_id: cns_7f3a91c2
+                  reference: BILL-2027-01-0245
+                  status: paid
+                  amount: { amount: '120.00', currency: GBP }
+                  settled_at: '2027-02-01T06:00:04Z'
+              failed:
+                summary: Payment failed, insufficient funds
+                value:
+                  event_id: evt_p88b
+                  payment_id: pay_51d8e0ab
+                  consent_id: cns_7f3a91c2
+                  reference: BILL-2027-01-0245
+                  status: failed
+                  amount: { amount: '120.00', currency: GBP }
+                  failure_reason: insufficient_funds
+      responses:
+        '204':
+          description: Event received
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: OAuth 2.0 client credentials token issued to the supplier
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: HMAC signature of the request body, checked by the billing platform
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique key per request so a repeated call does not create a duplicate
+      schema:
+        type: string
+        format: uuid
+    ConsentId:
+      name: consentId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: cns_7f3a91c2
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: pay_51d8e0aa
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^\d{1,8}\.\d{2}$'
+          description: Amount in pounds with two decimal places, sent as text to avoid rounding
+          example: '120.00'
+        currency:
+          type: string
+          enum: [GBP]
+    ConsentRequest:
+      type: object
+      required: [account_reference, max_per_payment, payments_per_month, valid_from, valid_to, redirect_url]
+      properties:
+        account_reference:
+          type: string
+          maxLength: 12
+          example: ACC-100245
+        max_per_payment:
+          $ref: '#/components/schemas/Money'
+        payments_per_month:
+          type: integer
+          minimum: 1
+          maximum: 4
+          example: 2
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+        redirect_url:
+          type: string
+          format: uri
+    Consent:
+      type: object
+      required: [consent_id, account_reference, status, max_per_payment, payments_per_month, valid_from, valid_to, created_at]
+      properties:
+        consent_id:
+          type: string
+          description: Provider consent reference
+        account_reference:
+          type: string
+        status:
+          type: string
+          enum: [pending, active, rejected, revoked, expired]
+        bank_name:
+          type: string
+        max_per_payment:
+          $ref: '#/components/schemas/Money'
+        payments_per_month:
+          type: integer
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+        authorisation_url:
+          type: string
+          format: uri
+          description: Only returned while status is pending
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    PaymentRequest:
+      type: object
+      required: [consent_id, amount, reference]
+      properties:
+        consent_id:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        reference:
+          type: string
+          maxLength: 18
+          description: Bill reference shown on the customer's bank statement
+          example: BILL-2027-01-0245
+    Payment:
+      type: object
+      required: [payment_id, consent_id, amount, reference, status, created_at]
+      properties:
+        payment_id:
+          type: string
+        consent_id:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        reference:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid, failed]
+        failure_reason:
+          $ref: '#/components/schemas/FailureReason'
+        settled_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    FailureReason:
+      type: string
+      nullable: true
+      enum: [insufficient_funds, consent_revoked, consent_expired, account_closed, technical_error, null]
+    RefundRequest:
+      type: object
+      required: [payment_id, amount]
+      properties:
+        payment_id:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        reason:
+          type: string
+          maxLength: 140
+    Refund:
+      type: object
+      required: [refund_id, payment_id, amount, status]
+      properties:
+        refund_id:
+          type: string
+        payment_id:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        status:
+          type: string
+          enum: [pending, paid, failed]
+    ConsentEvent:
+      type: object
+      required: [event_id, consent_id, event_type, source, occurred_at]
+      properties:
+        event_id:
+          type: string
+        consent_id:
+          type: string
+        event_type:
+          type: string
+          enum: [approved, rejected, limits_changed, revoked, expired]
+        source:
+          type: string
+          enum: [customer_app, bank, provider]
+        occurred_at:
+          type: string
+          format: date-time
+    PaymentEvent:
+      type: object
+      required: [event_id, payment_id, consent_id, reference, status, amount]
+      properties:
+        event_id:
+          type: string
+        payment_id:
+          type: string
+        consent_id:
+          type: string
+        reference:
+          type: string
+        status:
+          type: string
+          enum: [paid, failed]
+        amount:
+          $ref: '#/components/schemas/Money'
+        failure_reason:
+          $ref: '#/components/schemas/FailureReason'
+        settled_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: AMOUNT_ABOVE_LIMIT
+        message:
+          type: string
+  responses:
+    BadRequest:
+      description: The request is missing a field or a field is in the wrong format
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorised:
+      description: Missing or invalid token or signature
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: The consent or payment does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: The Idempotency-Key was already used with a different request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: Provider or bank temporarily unavailable. Retry later (NFR-07, DT-02)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
