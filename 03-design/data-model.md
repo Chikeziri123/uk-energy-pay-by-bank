@@ -2,9 +2,11 @@
 
 Project Bridge: Pay by Bank for Energy Bills
 
+Version 0.2 (January 2027). Changes from 0.1 are listed in section 6.
+
 ![Entity relationship diagram](../images/erd.png)
 
-Source file: [erd.drawio](erd.drawio). Related: [Data flow diagrams](data-flow-diagram.md), [Business rules](../02-requirements/business-rules.md), [Functional specification](../02-requirements/fsd.md).
+Source file: [erd.drawio](erd.drawio). Related: [Data flow diagrams](data-flow-diagram.md), [Business rules](../02-requirements/business-rules.md), [Functional specification](../02-requirements/fsd.md), [PostgreSQL schema](../06-data/schema.sql).
 
 ## 1. Purpose
 
@@ -22,6 +24,7 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | reconciliation_exception | D5 Exceptions queue | One payment that could not be matched |
 | notification | Not a store in the DFD, needed for N-01 to N-08 | One message sent to a customer |
 | collections_case | Not a store in the DFD, needed for FR-09 and FR-10 | One case handed to the Collections team |
+| refund | D4 Payments | One refund of a payment, from the API's POST /refunds (FR-13) |
 
 ## 3. Relationships
 
@@ -34,8 +37,9 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | consent to consent_event | One to zero or many | Every change is logged (NFR-06) |
 | consent to payment_request | One to zero or many | Every collection uses the consent active at the time |
 | bill to payment_request | One to zero or many | A bill can have a first attempt and a retry (RUL-12) |
-| payment_request to reconciliation_exception | One to zero or one | Only unmatched payments get an exception |
+| payment_request to reconciliation_exception | One to zero or one | Only unmatched payments get an exception. A payment with an unknown reference has no payment_request at all (G-04) |
 | payment_request to collections_case | One to zero or one | A case is opened from the failed payment that triggered it |
+| payment_request to refund | One to zero or many | A payment can be partly refunded more than once |
 
 ## 4. Data dictionary
 
@@ -47,7 +51,7 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | email | varchar(254) | | Yes | Customer email. If empty, notices go by SMS | RUL-07 |
 | mobile | varchar(20) | | Yes | Mobile number for SMS | RUL-07, RUL-15 |
 | customer_type | varchar(20) | | No | domestic, business or prepayment | RUL-19 |
-| payment_method | varchar(20) | | No | direct_debit, pay_by_bank or pay_on_receipt | RUL-05, RUL-06 |
+| payment_method | varchar(20) | | No | direct_debit, pay_by_bank, pay_on_receipt or prepayment | RUL-05, RUL-06 |
 | current_balance | numeric(10,2) | | No | Balance in pounds. Positive means the customer owes money | FR-11 |
 | psr_flag | boolean | | No | On the Priority Services Register | RUL-19 |
 | vulnerability_flag | boolean | | No | Financial vulnerability flag | RUL-17, RUL-19 |
@@ -77,14 +81,14 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | event_id | bigint | PK | No | Event ID | |
 | consent_id | uuid | FK | No | The consent that changed | |
 | event_type | varchar(20) | | No | created, limits_changed, revoked, expired or renewed | FR-04, FR-05 |
-| event_source | varchar(20) | | No | customer_web, customer_app, bank or system | NFR-06 |
+| event_source | varchar(20) | | No | customer_web, customer_app, bank, system or provider | NFR-06 |
 | event_at | timestamptz | | No | When it happened | NFR-04, NFR-06 |
 
 ### bill
 
 | Column | Type | Key | Null | Description | Rule or FR |
 |---|---|---|---|---|---|
-| bill_id | varchar(14) | PK | No | Bill reference | |
+| bill_id | varchar(14) | PK | No | Bill reference in the format BLyymm-nnnnnn, for example BL2702-100245 (collection month, then the account number). The API examples show a longer illustrative reference, BILL-2027-01-0245 | |
 | account_id | varchar(12) | FK | No | The account billed | |
 | bill_date | date | | No | Date the bill was issued | |
 | amount_due | numeric(10,2) | | No | Amount due in pounds | FR-07, FR-08 |
@@ -112,7 +116,9 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | Column | Type | Key | Null | Description | Rule or FR |
 |---|---|---|---|---|---|
 | exception_id | bigint | PK | No | Exception ID | |
-| payment_id | uuid | FK | No | The payment that could not be matched | |
+| payment_id | uuid | FK | Yes | The payment request, if one matches. Empty when the payment reference is unknown | FR-11 |
+| provider_payment_ref | varchar(64) | | No | Payment reference received from the provider | FR-11 |
+| amount | numeric(10,2) | | No | Amount received in pounds | FR-11 |
 | reason | varchar(40) | | No | Why it could not be matched | FR-11 |
 | status | varchar(12) | | No | open or resolved | |
 | opened_at | timestamptz | | No | When it entered the queue | |
@@ -142,8 +148,28 @@ This model turns the data stores in the DFD into database tables. It is the desi
 | opened_at | timestamptz | | No | When the case was opened | |
 | closed_at | timestamptz | | Yes | When it was closed | |
 
+### refund
+
+| Column | Type | Key | Null | Description | Rule or FR |
+|---|---|---|---|---|---|
+| refund_id | varchar(32) | PK | No | Refund reference from the provider | FR-13 |
+| payment_id | uuid | FK | No | The payment being refunded | FR-13 |
+| amount | numeric(10,2) | | No | Refund amount in pounds | FR-13 |
+| status | varchar(12) | | No | pending, paid or failed | FR-13 |
+| requested_at | timestamptz | | No | When the refund was requested | |
+
 ## 5. Design notes
 
 - No bank account numbers, sort codes or login details are stored. The provider holds them and the supplier keeps only the provider's references (NFR-01, NFR-02).
 - Money is stored as numeric(10,2) in pounds, never as a floating point number, so totals reconcile exactly.
-- Allowed values (status, channel and so on) will be enforced with check constraints in the PostgreSQL scripts.
+- Allowed values (status, channel and so on) are enforced with check constraints in [schema.sql](../06-data/schema.sql).
+
+## 6. Change history
+
+| Version | ID | Change | Found by |
+|---|---|---|---|
+| 0.2 | G-01 | refund table added | API-to-database mapping |
+| 0.2 | G-02 | 'provider' added to consent_event.event_source | API-to-database mapping |
+| 0.2 | G-03 | 'prepayment' added to customer_account.payment_method | Building the synthetic data |
+| 0.2 | G-04 | reconciliation_exception.payment_id made optional, provider_payment_ref and amount added | Building the synthetic data |
+| 0.1 | | First version | |
